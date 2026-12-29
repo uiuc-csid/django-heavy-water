@@ -1,3 +1,4 @@
+import random
 from importlib import import_module
 from inspect import getmembers, isclass
 from traceback import format_exception
@@ -20,6 +21,11 @@ class Command(FlushCommand):
     def add_arguments(self, parser: CommandParser) -> None:
         super().add_arguments(parser)
         parser.add_argument(
+            "--seed",
+            type=int,
+            help="Seed Python's random module once before running data builders.",
+        )
+        parser.add_argument(
             "--wipe",
             action="store_true",
             help="Wipe the database?",
@@ -28,8 +34,16 @@ class Command(FlushCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         # Commit whatever succeeded before reporting failure, so a single bad
         # builder doesn't roll back the others.
-        with transaction.atomic():
-            failures = self._build(*args, **options)
+        seed = options.get("seed")
+        state = random.getstate() if seed is not None else None
+        try:
+            if seed is not None:
+                random.seed(seed)
+            with transaction.atomic():
+                failures = self._build(*args, **options)
+        finally:
+            if state is not None:
+                random.setstate(state)
         if failures:
             raise CommandError(
                 f"{len(failures)} data builder(s) failed: {', '.join(failures)}"
