@@ -54,6 +54,11 @@ python manage.py heavy_water          # run all builders
 python manage.py heavy_water --wipe   # flush the database first
 ```
 
+Run `python manage.py heavy_water --seed 42` to reproduce the same sequence of
+values from Python's `random` module across builders. The command seeds once per
+run and restores the previous random state on exit. This does not seed separate
+random number generators or reset database contents.
+
 `--wipe` uses Django's `flush` command, so it accepts `flush`'s options too, such as `--no-input`.
 
 ### How builders run
